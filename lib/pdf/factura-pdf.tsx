@@ -45,7 +45,8 @@ export function FacturaDocument({
 
         <TablaArticulos items={items} />
 
-        <SeccionTotales doc={factura}>
+        {/* En la factura el recuadro de exoneración va siempre (requisito del formato, Acuerdo 481-2017 Art. 10 num. 8) */}
+        <SeccionTotales doc={factura} exoneracionSiempre>
           <Text style={{ fontSize: 7.5, fontStyle: 'italic', color: COLORES_PDF.gris500, textAlign: 'right', paddingTop: 5.5 }}>
             {numeroALetras(factura.total)}
           </Text>

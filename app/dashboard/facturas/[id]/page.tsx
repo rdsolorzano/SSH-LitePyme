@@ -182,14 +182,15 @@ export default async function DetalleFacturaPage({ params }: { params: Promise<{
         {/* Totales */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between print:flex-row">
         <div className="flex-1 text-xs text-gray-600">
-          {factura.exonerado && (
-            <div className="space-y-1 rounded border border-gray-200 p-3">
-              <p className="font-semibold uppercase tracking-wide text-gray-500">Datos de exoneración</p>
-              <p>No. Constancia Exonerado: <span className="font-mono">{factura.no_constancia_exonerado || '—'}</span></p>
-              {factura.no_registro_sag && <p>No. Registro S.A.G.: <span className="font-mono">{factura.no_registro_sag}</span></p>}
-              <p>No. Orden de Compra Exenta: <span className="font-mono">{factura.no_orden_compra_exenta || '—'}</span></p>
-            </div>
-          )}
+          {/* Siempre visible en la factura, aunque el cliente no sea exonerado (campos vacíos):
+              Reglamento del Régimen de Facturación (Acuerdo 481-2017), Art. 10 num. 8 = requisito
+              del formato; Art. 11 num. 4 = se llenan solo en ventas a exonerados. */}
+          <div className="space-y-1 rounded border border-gray-200 p-3">
+            <p className="font-semibold uppercase tracking-wide text-gray-500">Datos de exoneración</p>
+            <p>No. Constancia Exonerado: <span className="font-mono">{factura.no_constancia_exonerado || (factura.exonerado ? '—' : '')}</span></p>
+            <p>No. Registro S.A.G.: <span className="font-mono">{factura.no_registro_sag || ''}</span></p>
+            <p>No. Orden de Compra Exenta: <span className="font-mono">{factura.no_orden_compra_exenta || (factura.exonerado ? '—' : '')}</span></p>
+          </div>
         </div>
         <div className="w-full max-w-xs space-y-1 border-t border-gray-200 pt-3 text-sm">
           {factura.exonerado && (

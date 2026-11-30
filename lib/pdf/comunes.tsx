@@ -178,17 +178,34 @@ export function TablaArticulos({
 
 // Recuadro de exoneración (izquierda) y desglose de totales (derecha).
 // "children" se muestra debajo del total, por ejemplo el total en letras.
-export function SeccionTotales({ doc, children }: { doc: TotalesDoc; children?: React.ReactNode }) {
+// exoneracionSiempre: en FACTURAS el recuadro va siempre, aunque el cliente no sea exonerado
+// (campos vacíos). Reglamento del Régimen de Facturación (Acuerdo 481-2017): el Art. 10,
+// numeral 8 los pone entre los requisitos del formato; el Art. 11, numeral 4 manda llenarlos
+// solo en ventas a exonerados. Cotizaciones y recibos no son documentos fiscales: ahí se oculta.
+export function SeccionTotales({
+  doc,
+  children,
+  exoneracionSiempre = false,
+}: {
+  doc: TotalesDoc
+  children?: React.ReactNode
+  exoneracionSiempre?: boolean
+}) {
   const xs = { fontSize: 9, lineHeight: 1.33, color: C.gris600, marginBottom: 3 }
+  const mostrarExoneracion = exoneracionSiempre || !!doc.exonerado
+  // Vacío cuando el cliente no es exonerado; guion si es exonerado y falta el dato
+  const dato = (v: string | null | undefined) => v || (doc.exonerado ? '—' : '')
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }} wrap={false}>
       <View style={{ flex: 1, marginRight: 12 }}>
-        {doc.exonerado && (
+        {mostrarExoneracion && (
           <View style={{ borderWidth: 0.75, borderColor: C.gris200, borderRadius: 3, padding: 9 }}>
             <Text style={[xs, s.bold, { color: C.gris500, textTransform: 'uppercase', letterSpacing: 0.25 }]}>Datos de exoneración</Text>
-            <Text style={xs}>No. Constancia Exonerado: <Text style={s.totalValor}>{doc.no_constancia_exonerado || '—'}</Text></Text>
-            {doc.no_registro_sag ? <Text style={xs}>No. Registro S.A.G.: <Text style={s.totalValor}>{doc.no_registro_sag}</Text></Text> : null}
-            <Text style={[xs, { marginBottom: 0 }]}>No. Orden de Compra Exenta: <Text style={s.totalValor}>{doc.no_orden_compra_exenta || '—'}</Text></Text>
+            <Text style={xs}>No. Constancia Exonerado: <Text style={s.totalValor}>{dato(doc.no_constancia_exonerado)}</Text></Text>
+            {exoneracionSiempre || doc.no_registro_sag ? (
+              <Text style={xs}>No. Registro S.A.G.: <Text style={s.totalValor}>{doc.no_registro_sag || ''}</Text></Text>
+            ) : null}
+            <Text style={[xs, { marginBottom: 0 }]}>No. Orden de Compra Exenta: <Text style={s.totalValor}>{dato(doc.no_orden_compra_exenta)}</Text></Text>
           </View>
         )}
       </View>
