@@ -6,6 +6,8 @@ import { formatearFecha, formatearMoneda } from '@/lib/formato'
 import BuscadorLista from '@/app/dashboard/buscador-lista'
 import { limpiarBusqueda } from '@/lib/busqueda'
 import { conVolver, rutaConFiltros, rutaConOrigen } from '@/lib/navegacion'
+import BotonEscaner from '@/components/BotonEscaner'
+import { nombreArchivoEscaneo } from '@/lib/escaner/nombre'
 
 export default async function ComprasPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { empresaActiva } = await obtenerEmpresaActiva()
@@ -114,7 +116,15 @@ export default async function ComprasPage({ searchParams }: { searchParams: Prom
                 <td className="p-3">{c.proveedores?.nombre || '—'}</td>
                 <td className="p-3 font-mono">{c.numero_factura_proveedor || '—'}</td>
                 <td className="p-3">L. {formatearMoneda(c.total)}</td>
-                <td className="p-3"><Link href={conVolver(`/dashboard/compras/${c.id}`, rutaConFiltros('/dashboard/compras', { q }))} className="text-acento hover:underline">Ver detalle</Link></td>
+                <td className="p-3">
+                  <div className="flex flex-col items-start gap-2 whitespace-nowrap">
+                    <Link href={conVolver(`/dashboard/compras/${c.id}`, rutaConFiltros('/dashboard/compras', { q }))} className="text-acento hover:underline">Ver detalle</Link>
+                    <BotonEscaner
+                      nombreSugerido={nombreArchivoEscaneo({ fecha: c.fecha, tipo: 'Compra', proveedor: c.proveedores?.nombre, numero: c.numero_factura_proveedor })}
+                      className="text-xs text-acento hover:underline"
+                    />
+                  </div>
+                </td>
               </tr>
             ))}
             {(!compras || compras.length === 0) && (

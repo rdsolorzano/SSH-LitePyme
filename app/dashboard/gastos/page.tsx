@@ -7,6 +7,8 @@ import BuscadorLista from '@/app/dashboard/buscador-lista'
 import Link from 'next/link'
 import NuevoGastoForm from './nuevo-gasto-form'
 import EliminarGastoBoton from './eliminar-gasto-boton'
+import BotonEscaner from '@/components/BotonEscaner'
+import { nombreArchivoEscaneo } from '@/lib/escaner/nombre'
 
 export default async function GastosPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { empresaActiva } = await obtenerEmpresaActiva()
@@ -85,7 +87,15 @@ export default async function GastosPage({ searchParams }: { searchParams: Promi
                 <td className="p-3 text-right font-mono">{formatearMoneda(Number(g.isv_15) + Number(g.isv_18))}</td>
                 <td className="p-3 text-right font-mono">{formatearMoneda(g.total)}</td>
                 <td className="p-3 text-xs">{g.deducible_isr ? 'Deducible' : <span className="text-gray-400">Personal</span>}</td>
-                <td className="p-3"><EliminarGastoBoton id={g.id} /></td>
+                <td className="p-3">
+                  <div className="flex flex-col items-start gap-2 whitespace-nowrap">
+                    <BotonEscaner
+                      nombreSugerido={nombreArchivoEscaneo({ fecha: g.fecha, tipo: 'Gasto', proveedor: g.nombre_proveedor, numero: g.numero_documento })}
+                      className="text-xs text-acento hover:underline"
+                    />
+                    <EliminarGastoBoton id={g.id} />
+                  </div>
+                </td>
               </tr>
             ))}
             {(!gastos || gastos.length === 0) && (

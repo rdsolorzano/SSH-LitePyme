@@ -8,6 +8,8 @@ import { formatearMoneda } from '@/lib/formato'
 import { estiloBoton, estiloInput } from '@/lib/estilos'
 import CampoNumerico from '@/app/campo-numerico'
 import { hoyHonduras } from '@/lib/indicadores'
+import BotonEscaner from '@/components/BotonEscaner'
+import { nombreArchivoEscaneo } from '@/lib/escaner/nombre'
 
 // compra = suma existencias y cuenta para reportes de ISV
 // cotizacion = solo registra el costo del proveedor y (opcional) actualiza precios
@@ -81,8 +83,20 @@ export default function NuevaCompraForm({
   const [tipo, setTipo] = useState<TipoRegistro>('compra')
   const [actualizarPrecios, setActualizarPrecios] = useState(true)
   const [mensaje, setMensaje] = useState<{ texto: string; error: boolean } | null>(null)
+  const [ultimoRespaldo, setUltimoRespaldo] = useState<string | null>(null)
   const router = useRouter()
   const esCotizacion = tipo === 'cotizacion'
+
+  // Nombre del PDF de respaldo: fecha, proveedor y número de factura (o de cotización)
+  const nombreRespaldo = () =>
+    nombreArchivoEscaneo({
+      fecha,
+      tipo: esCotizacion ? 'Cotizacion-proveedor' : 'Compra',
+      proveedor: proveedores.find((p) => p.id === proveedorId)?.nombre,
+      numero: numeroFactura,
+    })
+  // Si el formulario está vacío (recién guardaste), el escáner usa los datos de lo último guardado
+  const nombreEscaneo = !proveedorId && !numeroFactura.trim() && ultimoRespaldo ? ultimoRespaldo : nombreRespaldo()
 
   function precioActualDe(productoId: string) {
     return listaProductos.find((p) => p.id === productoId)?.precio_unitario
@@ -220,6 +234,7 @@ export default function NuevaCompraForm({
     if (!proveedorId || filas.length === 0) return
     setGuardando(true)
     setMensaje(null)
+    setUltimoRespaldo(nombreRespaldo())
 
     if (esCotizacion) {
       await guardarCotizacion()
@@ -483,6 +498,7 @@ export default function NuevaCompraForm({
         >
           {guardando ? 'Guardando...' : esCotizacion ? 'Guardar cotización' : 'Guardar compra'}
         </button>
+        <BotonEscaner nombreSugerido={nombreEscaneo} etiqueta="📷 Escanear respaldo" />
       </div>
 
       {mensaje && (

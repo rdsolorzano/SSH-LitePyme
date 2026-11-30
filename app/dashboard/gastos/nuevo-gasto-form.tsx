@@ -8,12 +8,18 @@ import { formatearMoneda } from '@/lib/formato'
 import { CATEGORIAS_GASTO, TIPOS_DOCUMENTO_GASTO } from '@/lib/gastos'
 import { crearGasto } from './actions'
 import { hoyHonduras } from '@/lib/indicadores'
+import BotonEscaner from '@/components/BotonEscaner'
+import { nombreArchivoEscaneo } from '@/lib/escaner/nombre'
 
 type Proveedor = { nombre: string; rtn: string | null }
 
 const hoy = () => hoyHonduras() // fecha de Honduras, no UTC
 const n = (v: string) => parseFloat(v) || 0
 const dos = (v: number) => (Math.round(v * 100) / 100).toFixed(2)
+
+// Nombre del PDF de respaldo: fecha, proveedor y número del documento
+const nombreRespaldo = (d: { fecha: string; nombreProveedor: string; numeroDocumento: string }) =>
+  nombreArchivoEscaneo({ fecha: d.fecha, tipo: 'Gasto', proveedor: d.nombreProveedor, numero: d.numeroDocumento })
 
 function estadoInicial() {
   return {
@@ -40,6 +46,7 @@ export default function NuevoGastoForm({ proveedores }: { proveedores: Proveedor
   const [tasaRapida, setTasaRapida] = useState('15')
   const [guardando, setGuardando] = useState(false)
   const [mensaje, setMensaje] = useState<{ texto: string; error: boolean } | null>(null)
+  const [ultimoRespaldo, setUltimoRespaldo] = useState<string | null>(null)
   const router = useRouter()
 
   const cambiar = (cambios: Partial<ReturnType<typeof estadoInicial>>) => setF((prev) => ({ ...prev, ...cambios }))
@@ -68,6 +75,10 @@ export default function NuevoGastoForm({ proveedores }: { proveedores: Proveedor
     }
     setTotalRapido('')
   }
+
+  // Si el formulario está vacío (recién guardaste), el escáner usa los datos del último gasto guardado
+  const formularioVacio = !f.nombreProveedor.trim() && !f.numeroDocumento.trim()
+  const nombreEscaneo = formularioVacio && ultimoRespaldo ? ultimoRespaldo : nombreRespaldo(f)
 
   const total = n(f.gravado15) + n(f.isv15) + n(f.gravado18) + n(f.isv18) + n(f.exento) + n(f.exonerado)
   const ayudaCategoria = CATEGORIAS_GASTO.find((c) => c.valor === f.categoria)?.ayuda
@@ -112,6 +123,7 @@ export default function NuevoGastoForm({ proveedores }: { proveedores: Proveedor
       return
     }
     setMensaje({ texto: `Gasto guardado por L. ${formatearMoneda(total)}.`, error: false })
+    setUltimoRespaldo(nombreRespaldo(f))
     setF((prev) => ({ ...estadoInicial(), fecha: prev.fecha, categoria: prev.categoria }))
     router.refresh()
   }
@@ -243,10 +255,11 @@ export default function NuevoGastoForm({ proveedores }: { proveedores: Proveedor
         </p>
       </div>
 
-      <div className="mt-4 flex items-center gap-3">
+      <div className="mt-4 flex flex-wrap items-center gap-3">
         <button type="button" onClick={guardar} disabled={guardando} className={estiloBoton}>
           {guardando ? 'Guardando...' : 'Guardar gasto'}
         </button>
+        <BotonEscaner nombreSugerido={nombreEscaneo} etiqueta="📷 Escanear respaldo" />
         {mensaje && <p className={`text-sm ${mensaje.error ? 'text-red-600' : 'text-green-700'}`}>{mensaje.texto}</p>}
       </div>
     </div>

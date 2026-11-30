@@ -20,6 +20,7 @@ const NAV_GRUPOS: { titulo: string; items: ItemNav[] }[] = [
       { href: '/dashboard/clientes', label: 'Clientes', icon: '👤' },
       { href: '/dashboard/compras', label: 'Compras', icon: '🛒', soloAdmin: true },
       { href: '/dashboard/gastos', label: 'Gastos', icon: '💸', soloAdmin: true },
+      { href: '/dashboard/escaner', label: 'Escáner de documentos', icon: '📷' },
     ],
   },
   {
