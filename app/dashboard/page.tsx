@@ -13,6 +13,7 @@ import {
   etiquetaMes,
   fechaLimiteIsv,
   hoyHonduras,
+  isvDe,
   netoSinIsv,
   nombreMes,
   restarDias,
@@ -225,6 +226,9 @@ export default async function DashboardPage() {
   const isvMesActual = isvMes(mesActual).netoDelMes
 
   const facturasDelMes = listaFacturas.filter((f) => claveMes(f.fecha) === mesActual)
+  // Referencia: lo que suman las facturas emitidas del mes con el ISV incluido
+  const facturadoConIsv = vActual.total
+  const isvFacturado = isvDe(vActual)
   const ticketPromedio = facturasDelMes.length ? ventaNeta / facturasDelMes.length : 0
 
   // ---- Cotizaciones
@@ -400,6 +404,23 @@ export default async function DashboardPage() {
                 </>
               }
             />
+
+            {/* Solo como referencia: el total de las facturas tal como las recibió el cliente */}
+            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 rounded-lg border border-dashed border-gray-300 bg-white/70 px-4 py-3 sm:col-span-3">
+              <div>
+                <p className="text-xs uppercase tracking-wide text-gray-400">
+                  Facturado con ISV incluido <span className="normal-case tracking-normal">· referencia</span>
+                </p>
+                <p className="mt-0.5 font-mono text-xl font-bold text-marca">{L(facturadoConIsv)}</p>
+              </div>
+              <p className="text-xs text-gray-500">
+                Ventas netas <span className="whitespace-nowrap font-mono">{L(ventaNeta)}</span> + ISV{' '}
+                <span className="whitespace-nowrap font-mono">{L(isvFacturado)}</span>
+                <br className="sm:hidden" />
+                <span className="hidden sm:inline"> · </span>
+                {facturasDelMes.length} {facturasDelMes.length === 1 ? 'factura emitida' : 'facturas emitidas'} en el mes
+              </p>
+            </div>
           </Grupo>
 
           <Grupo titulo="SAR" subtitulo="Impuesto por declarar" columnas="">
