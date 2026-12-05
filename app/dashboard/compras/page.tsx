@@ -8,6 +8,7 @@ import { limpiarBusqueda } from '@/lib/busqueda'
 import { conVolver, rutaConFiltros, rutaConOrigen } from '@/lib/navegacion'
 import BotonEscaner from '@/components/BotonEscaner'
 import { nombreArchivoEscaneo } from '@/lib/escaner/nombre'
+import RtnProveedor from '@/components/RtnProveedor'
 
 export default async function ComprasPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { empresaActiva } = await obtenerEmpresaActiva()
@@ -36,7 +37,7 @@ export default async function ComprasPage({ searchParams }: { searchParams: Prom
 
   let consultaCompras = supabase
     .from('compras')
-    .select('id, fecha, total, numero_factura_proveedor, proveedores(nombre)')
+    .select('id, fecha, total, numero_factura_proveedor, proveedores(nombre, rtn)')
     .eq('empresa_id', empresaActiva.id)
 
   if (q) {
@@ -44,7 +45,7 @@ export default async function ComprasPage({ searchParams }: { searchParams: Prom
       .from('proveedores')
       .select('id')
       .eq('empresa_id', empresaActiva.id)
-      .ilike('nombre', `%${q}%`)
+      .or(`nombre.ilike.%${q}%,rtn.ilike.%${q}%`)
 
     const ids = (provsCoinciden || []).map((p) => p.id)
     const filtros = [`numero_factura_proveedor.ilike.%${q}%`]
@@ -59,7 +60,7 @@ export default async function ComprasPage({ searchParams }: { searchParams: Prom
   // Cotizaciones de proveedor (no suman existencias ni cuentan para ISV)
   let consultaCotizaciones = supabase
     .from('cotizaciones_proveedor')
-    .select('id, fecha, numero_cotizacion, actualizo_precios, proveedores(nombre), detalle_cotizaciones_proveedor(id)')
+    .select('id, fecha, numero_cotizacion, actualizo_precios, proveedores(nombre, rtn), detalle_cotizaciones_proveedor(id)')
     .eq('empresa_id', empresaActiva.id)
 
   if (q) {
@@ -67,7 +68,7 @@ export default async function ComprasPage({ searchParams }: { searchParams: Prom
       .from('proveedores')
       .select('id')
       .eq('empresa_id', empresaActiva.id)
-      .ilike('nombre', `%${q}%`)
+      .or(`nombre.ilike.%${q}%,rtn.ilike.%${q}%`)
     const ids = (provsCoinciden || []).map((p) => p.id)
     const filtros = [`numero_cotizacion.ilike.%${q}%`]
     if (ids.length > 0) filtros.push(`proveedor_id.in.(${ids.join(',')})`)
@@ -97,8 +98,8 @@ export default async function ComprasPage({ searchParams }: { searchParams: Prom
       <NuevaCompraForm productos={productos || []} proveedores={proveedores || []} />
 
       <h2 className="mb-2 text-lg font-semibold">Historial {q ? 'de la búsqueda' : 'reciente'}</h2>
-      <BuscadorLista placeholder="Buscar por proveedor, No. de factura o No. de cotización..." />
-      <div className="overflow-hidden rounded-lg bg-white shadow">
+      <BuscadorLista placeholder="Buscar por proveedor, RTN, No. de factura o No. de cotización..." />
+      <div className="overflow-x-auto rounded-lg bg-white shadow">
         <table className="w-full text-left text-sm">
           <thead className="bg-gray-50 text-gray-500">
             <tr>
@@ -111,9 +112,12 @@ export default async function ComprasPage({ searchParams }: { searchParams: Prom
           </thead>
           <tbody>
             {compras?.map((c: any) => (
-              <tr key={c.id} className="border-t">
+              <tr key={c.id} className="border-t align-top">
                 <td className="p-3">{formatearFecha(c.fecha)}</td>
-                <td className="p-3">{c.proveedores?.nombre || '—'}</td>
+                <td className="p-3">
+                  {c.proveedores?.nombre || '—'}
+                  <RtnProveedor rtn={c.proveedores?.rtn} avisarSiFalta={!!c.proveedores} />
+                </td>
                 <td className="p-3 font-mono">{c.numero_factura_proveedor || '—'}</td>
                 <td className="p-3">L. {formatearMoneda(c.total)}</td>
                 <td className="p-3">
@@ -139,7 +143,7 @@ export default async function ComprasPage({ searchParams }: { searchParams: Prom
       </div>
 
       <h2 className="mb-2 mt-8 text-lg font-semibold">Cotizaciones de proveedor {q ? 'de la búsqueda' : 'recientes'}</h2>
-      <div className="overflow-hidden rounded-lg bg-white shadow">
+      <div className="overflow-x-auto rounded-lg bg-white shadow">
         <table className="w-full text-left text-sm">
           <thead className="bg-gray-50 text-gray-500">
             <tr>
@@ -153,9 +157,12 @@ export default async function ComprasPage({ searchParams }: { searchParams: Prom
           </thead>
           <tbody>
             {cotizacionesProveedor?.map((c: any) => (
-              <tr key={c.id} className="border-t">
+              <tr key={c.id} className="border-t align-top">
                 <td className="p-3">{formatearFecha(c.fecha)}</td>
-                <td className="p-3">{c.proveedores?.nombre || '—'}</td>
+                <td className="p-3">
+                  {c.proveedores?.nombre || '—'}
+                  <RtnProveedor rtn={c.proveedores?.rtn} />
+                </td>
                 <td className="p-3 font-mono">{c.numero_cotizacion}</td>
                 <td className="p-3">{c.detalle_cotizaciones_proveedor?.length ?? 0}</td>
                 <td className="p-3">{c.actualizo_precios ? 'Actualizados' : 'Solo registro'}</td>

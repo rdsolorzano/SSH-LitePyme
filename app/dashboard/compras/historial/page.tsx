@@ -3,6 +3,7 @@ import { obtenerEmpresaActiva } from '@/lib/empresa'
 import { formatearFecha, formatearMoneda } from '@/lib/formato'
 import { estiloBoton, estiloInput } from '@/lib/estilos'
 import BotonVolver from '@/components/BotonVolver'
+import RtnProveedor from '@/components/RtnProveedor'
 
 export default async function HistorialComprasPage({
   searchParams,
@@ -25,7 +26,7 @@ export default async function HistorialComprasPage({
   if (productoId) {
     const { data } = await supabase
       .from('detalle_compras')
-      .select('cantidad, costo_unitario, compras(fecha, numero_factura_proveedor, proveedores(nombre))')
+      .select('cantidad, costo_unitario, compras(fecha, numero_factura_proveedor, proveedores(nombre, rtn))')
       .eq('producto_id', productoId)
 
     historial = (data || []).sort((a: any, b: any) =>
@@ -34,11 +35,11 @@ export default async function HistorialComprasPage({
   }
 
   // Historial completo = compras + cotizaciones de proveedor, ordenado por fecha
-  let movimientos: { tipo: 'Compra' | 'Cotización'; fecha: string; proveedor: string; documento: string; cantidad: number | null; costo: number }[] = []
+  let movimientos: { tipo: 'Compra' | 'Cotización'; fecha: string; proveedor: string; rtn: string | null; documento: string; cantidad: number | null; costo: number }[] = []
   if (productoId) {
     const { data: cotizaciones } = await supabase
       .from('detalle_cotizaciones_proveedor')
-      .select('costo_unitario, cotizaciones_proveedor(fecha, numero_cotizacion, proveedores(nombre))')
+      .select('costo_unitario, cotizaciones_proveedor(fecha, numero_cotizacion, proveedores(nombre, rtn))')
       .eq('producto_id', productoId)
 
     movimientos = [
@@ -46,6 +47,7 @@ export default async function HistorialComprasPage({
         tipo: 'Compra' as const,
         fecha: h.compras?.fecha || '',
         proveedor: h.compras?.proveedores?.nombre || '—',
+        rtn: h.compras?.proveedores?.rtn || null,
         documento: h.compras?.numero_factura_proveedor || '—',
         cantidad: h.cantidad,
         costo: h.costo_unitario,
@@ -54,6 +56,7 @@ export default async function HistorialComprasPage({
         tipo: 'Cotización' as const,
         fecha: c.cotizaciones_proveedor?.fecha || '',
         proveedor: c.cotizaciones_proveedor?.proveedores?.nombre || '—',
+        rtn: c.cotizaciones_proveedor?.proveedores?.rtn || null,
         documento: c.cotizaciones_proveedor?.numero_cotizacion || '—',
         cantidad: null,
         costo: c.costo_unitario,
@@ -61,12 +64,13 @@ export default async function HistorialComprasPage({
     ].sort((a, b) => b.fecha.localeCompare(a.fecha))
   }
 
-  const resumenPorProveedor: Record<string, { ultimoCosto: number; ultimaFecha: string; compras: number; sumaCosto: number }> = {}
+  const resumenPorProveedor: Record<string, { rtn: string | null; ultimoCosto: number; ultimaFecha: string; compras: number; sumaCosto: number }> = {}
 
   for (const h of historial) {
     const nombreProveedor = h.compras?.proveedores?.nombre || 'Desconocido'
     if (!resumenPorProveedor[nombreProveedor]) {
       resumenPorProveedor[nombreProveedor] = {
+        rtn: h.compras?.proveedores?.rtn || null,
         ultimoCosto: h.costo_unitario,
         ultimaFecha: h.compras?.fecha || '',
         compras: 0,
@@ -104,7 +108,7 @@ export default async function HistorialComprasPage({
       {productoId && (
         <>
           <h2 className="mb-2 font-semibold text-marca">Comparativo por proveedor</h2>
-          <div className="mb-6 overflow-hidden rounded-lg bg-white shadow-sm">
+          <div className="mb-6 overflow-x-auto rounded-lg bg-white shadow-sm">
             <table className="w-full text-left text-sm">
               <thead className="bg-gray-50 text-gray-500">
                 <tr>
@@ -119,8 +123,11 @@ export default async function HistorialComprasPage({
                 {Object.entries(resumenPorProveedor)
                   .sort((a, b) => a[1].ultimoCosto - b[1].ultimoCosto)
                   .map(([proveedor, r]) => (
-                    <tr key={proveedor} className="border-t">
-                      <td className="p-3">{proveedor}</td>
+                    <tr key={proveedor} className="border-t align-top">
+                      <td className="p-3">
+                        {proveedor}
+                        <RtnProveedor rtn={r.rtn} />
+                      </td>
                       <td className="p-3 text-right font-mono">L. {formatearMoneda(r.ultimoCosto)}</td>
                       <td className="p-3 text-right">{formatearFecha(r.ultimaFecha)}</td>
                       <td className="p-3 text-right font-mono">L. {formatearMoneda(r.sumaCosto / r.compras)}</td>
@@ -135,7 +142,7 @@ export default async function HistorialComprasPage({
           </div>
 
           <h2 className="mb-2 font-semibold text-marca">Historial completo</h2>
-          <div className="overflow-hidden rounded-lg bg-white shadow-sm">
+          <div className="overflow-x-auto rounded-lg bg-white shadow-sm">
             <table className="w-full text-left text-sm">
               <thead className="bg-gray-50 text-gray-500">
                 <tr>
@@ -149,10 +156,13 @@ export default async function HistorialComprasPage({
               </thead>
               <tbody>
                 {movimientos.map((m, i) => (
-                  <tr key={i} className="border-t">
+                  <tr key={i} className="border-t align-top">
                     <td className="p-3">{formatearFecha(m.fecha)}</td>
                     <td className={`p-3 ${m.tipo === 'Cotización' ? 'text-amber-700' : ''}`}>{m.tipo}</td>
-                    <td className="p-3">{m.proveedor}</td>
+                    <td className="p-3">
+                      {m.proveedor}
+                      <RtnProveedor rtn={m.rtn} />
+                    </td>
                     <td className="p-3 font-mono">{m.documento}</td>
                     <td className="p-3 text-right font-mono">{m.cantidad ?? '—'}</td>
                     <td className="p-3 text-right font-mono">L. {formatearMoneda(m.costo)}</td>

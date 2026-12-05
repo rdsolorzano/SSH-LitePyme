@@ -30,6 +30,8 @@ const styles = StyleSheet.create({
   gProv: { width: '13%' },
   gCat: { width: '12%' },
   gNum: { width: '8%', textAlign: 'right', fontFamily: 'Courier' },
+  // RTN del proveedor: pequeño y gris, debajo del nombre
+  rtn: { fontFamily: 'Courier', fontSize: 6.5, color: COLORES_PDF.gris500 },
   // Resumen ISV
   rNombre: { width: '23%' },
   rNum: { width: '11%', textAlign: 'right', fontFamily: 'Courier' },
@@ -41,7 +43,7 @@ const styles = StyleSheet.create({
 })
 
 type FilaVenta = { numero_correlativo: string; fecha: string; cliente: string; subtotal_gravado_15: number; subtotal_gravado_18: number; subtotal_exento: number; subtotal_exonerado?: number | null; isv_15: number; isv_18: number; total: number }
-type FilaCompra = { numero_factura_proveedor: string | null; fecha: string; proveedor: string; subtotal_gravado_15: number; subtotal_gravado_18: number; subtotal_exento: number; isv_15: number; isv_18: number; total: number }
+type FilaCompra = { numero_factura_proveedor: string | null; fecha: string; proveedor: string; rtn?: string | null; subtotal_gravado_15: number; subtotal_gravado_18: number; subtotal_exento: number; isv_15: number; isv_18: number; total: number }
 
 // Las 7 columnas numéricas en el mismo orden en todas las tablas
 function Numeros({ t, estilo, negrita }: { t: TotalesFiscales; estilo: Style; negrita?: boolean }) {
@@ -207,7 +209,10 @@ export function ReportePdf({
           <View key={i} style={styles.tr} wrap={false}>
             <Text style={styles.colFecha}>{formatearFecha(c.fecha)}</Text>
             <Text style={styles.colDoc}>{c.numero_factura_proveedor || '—'}</Text>
-            <Text style={styles.colNombre}>{c.proveedor}</Text>
+            <Text style={styles.colNombre}>
+              {c.proveedor}
+              {c.rtn ? <Text style={styles.rtn}>{`\nRTN ${c.rtn}`}</Text> : null}
+            </Text>
             <Numeros t={fila(c)} estilo={styles.colNum} />
           </View>
         ))}
@@ -232,7 +237,10 @@ export function ReportePdf({
           <View key={i} style={styles.tr} wrap={false}>
             <Text style={styles.gFecha}>{formatearFecha(g.fecha)}</Text>
             <Text style={styles.gDoc}>{g.numero_documento || '—'}</Text>
-            <Text style={styles.gProv}>{g.nombre_proveedor}{g.rtn_proveedor ? `\nRTN ${g.rtn_proveedor}` : ''}</Text>
+            <Text style={styles.gProv}>
+              {g.nombre_proveedor}
+              {g.rtn_proveedor ? <Text style={styles.rtn}>{`\nRTN ${g.rtn_proveedor}`}</Text> : null}
+            </Text>
             <Text style={styles.gCat}>{etiquetaCategoria(g.categoria)}{g.deducible_isr ? '' : ' (personal)'}</Text>
             <Numeros t={fila(g)} estilo={styles.gNum} />
           </View>

@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import { obtenerEmpresaActiva, nombreDocumento } from '@/lib/empresa'
 import { compararNumeroDocumento, formatearFecha, formatearMoneda } from '@/lib/formato'
 import BotonImprimir from '@/components/BotonImprimir'
+import RtnProveedor from '@/components/RtnProveedor'
 import DescargarPdfBoton from './descargar-pdf-boton'
 import Link from 'next/link'
 import SelectorPeriodo from './selector-periodo'
@@ -120,7 +121,7 @@ export default async function ReportesPage({
 
   const { data: compras } = await supabase
     .from('compras')
-    .select('id, fecha, numero_factura_proveedor, subtotal_gravado_15, subtotal_gravado_18, subtotal_exento, isv_15, isv_18, total, proveedores(nombre)')
+    .select('id, fecha, numero_factura_proveedor, subtotal_gravado_15, subtotal_gravado_18, subtotal_exento, isv_15, isv_18, total, proveedores(nombre, rtn)')
     .eq('empresa_id', empresaActiva.id)
     .gte('fecha', fechaDesde)
     .lte('fecha', fechaHasta)
@@ -250,6 +251,7 @@ export default async function ReportesPage({
               numero_factura_proveedor: c.numero_factura_proveedor,
               fecha: c.fecha,
               proveedor: c.proveedores?.nombre || '—',
+              rtn: c.proveedores?.rtn || null,
               subtotal_gravado_15: c.subtotal_gravado_15,
               subtotal_gravado_18: c.subtotal_gravado_18,
               subtotal_exento: c.subtotal_exento,
@@ -568,10 +570,13 @@ export default async function ReportesPage({
           </thead>
           <tbody>
             {compras?.map((c: any) => (
-              <tr key={c.id} className="border-t">
+              <tr key={c.id} className="border-t align-top">
                 <td className="p-3">{formatearFecha(c.fecha)}</td>
                 <td className="p-3 font-mono">{c.numero_factura_proveedor || '—'}</td>
-                <td className="p-3">{c.proveedores?.nombre || '—'}</td>
+                <td className="p-3">
+                  {c.proveedores?.nombre || '—'}
+                  <RtnProveedor rtn={c.proveedores?.rtn} avisarSiFalta={!!c.proveedores} />
+                </td>
                 <td className="p-3 text-right font-mono">{formatearMoneda(c.subtotal_gravado_15)}</td>
                 <td className="p-3 text-right font-mono">{formatearMoneda(c.subtotal_gravado_18)}</td>
                 <td className="p-3 text-right font-mono">{formatearMoneda(c.subtotal_exento)}</td>
@@ -625,7 +630,7 @@ export default async function ReportesPage({
                 <td className="p-3 font-mono">{g.numero_documento || '—'}</td>
                 <td className="p-3">
                   {g.nombre_proveedor}
-                  {g.rtn_proveedor && <p className="font-mono text-xs text-gray-400">{g.rtn_proveedor}</p>}
+                  <RtnProveedor rtn={g.rtn_proveedor} avisarSiFalta={g.tipo_documento === 'factura'} />
                 </td>
                 <td className="p-3">
                   {etiquetaCategoria(g.categoria)}

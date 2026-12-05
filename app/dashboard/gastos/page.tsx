@@ -9,6 +9,7 @@ import NuevoGastoForm from './nuevo-gasto-form'
 import EliminarGastoBoton from './eliminar-gasto-boton'
 import BotonEscaner from '@/components/BotonEscaner'
 import { nombreArchivoEscaneo } from '@/lib/escaner/nombre'
+import RtnProveedor from '@/components/RtnProveedor'
 
 export default async function GastosPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { empresaActiva } = await obtenerEmpresaActiva()
@@ -74,7 +75,7 @@ export default async function GastosPage({ searchParams }: { searchParams: Promi
                 <td className="p-3">{formatearFecha(g.fecha)}</td>
                 <td className="p-3">
                   {g.nombre_proveedor}
-                  {g.rtn_proveedor && <p className="font-mono text-xs text-gray-400">RTN: {g.rtn_proveedor}</p>}
+                  <RtnProveedor rtn={g.rtn_proveedor} avisarSiFalta={g.tipo_documento === 'factura'} />
                 </td>
                 <td className="p-3">
                   <span className="text-xs text-gray-500">{etiquetaTipo(g.tipo_documento)}</span>
